@@ -1,6 +1,7 @@
 import { createOpenAI } from "@ai-sdk/openai";
-import { streamText, convertToModelMessages } from "ai";
+import { streamText, convertToModelMessages, tool } from "ai";
 import type { UIMessage } from "ai";
+
 
 const openrouter = createOpenAI({
   baseURL: process.env.BASE_URL, 
@@ -9,7 +10,7 @@ const openrouter = createOpenAI({
 
 export async function POST(req: Request) {
   const { messages }: { messages: UIMessage[] } = await req.json();
-
+  console.log(messages)
   const result = streamText({
     model: openrouter(process.env.MODEL_QWEN!),
     messages: await convertToModelMessages(messages),
@@ -18,3 +19,5 @@ export async function POST(req: Request) {
 
   return result.toUIMessageStreamResponse();
 }
+
+
