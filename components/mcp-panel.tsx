@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { useMcpStore } from "@/lib/mcp-store";
 import { Switch } from "@/components/ui/switch";
 import {
-  Globe, Cloud, Calculator, Brain, Lightbulb, FolderOpen,
+  Globe,
   Settings2, ChevronLeft, Loader2,
-  Database, Terminal, Search, Monitor, Trash2,
+  Search, Trash2,
   CheckCircle2, AlertCircle, PlusCircle, BadgeCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -19,19 +19,6 @@ import {
   DialogDescription,
   DialogFooter,
 } from "@/components/ui/dialog";
-
-const iconMap: Record<string, React.ReactNode> = {
-  Globe: <Globe className="w-5 h-5 text-blue-500" />,
-  Cloud: <Cloud className="w-5 h-5 text-sky-400" />,
-  Calculator: <Calculator className="w-5 h-5 text-green-500" />,
-  Brain: <Brain className="w-5 h-5 text-purple-500" />,
-  Lightbulb: <Lightbulb className="w-5 h-5 text-yellow-500" />,
-  FolderOpen: <FolderOpen className="w-5 h-5 text-orange-500" />,
-  Database: <Database className="w-5 h-5 text-slate-500" />,
-  Github: <Terminal className="w-5 h-5 text-gray-800 dark:text-gray-200" />,
-  Search: <Search className="w-5 h-5 text-indigo-500" />,
-  Monitor: <Monitor className="w-5 h-5 text-teal-500" />,
-};
 
 // ── Smithery registry types ───────────────────────────────────────────────────
 
@@ -140,6 +127,7 @@ export function McpPanel() {
         name: r.displayName,
         description: r.description,
         icon: "Globe",
+        iconUrl: r.iconUrl,
         category: "Registry",
         mcpUrl,
         smitheryQualifiedName: r.qualifiedName,
@@ -178,14 +166,16 @@ export function McpPanel() {
         </Button>
         <div className="flex flex-col gap-4">
           {servers
-            .filter((s) => s.enabled)
+            .filter((s) => s.local && s.enabled)
             .map((server) => (
               <div
                 key={server.id}
                 className="relative group cursor-pointer"
                 onClick={() => setIsOpen(true)}
               >
-                {iconMap[server.icon] ?? <Globe className="w-5 h-5 text-blue-500" />}
+                {server.iconUrl
+                  ? <img src={server.iconUrl} alt="" className="w-5 h-5 rounded-sm object-cover" />
+                  : <Globe className="w-5 h-5 text-blue-500" />}
                 <span className="absolute -top-1 -right-1 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-background" />
               </div>
             ))}
@@ -218,7 +208,7 @@ export function McpPanel() {
       {/* Server list */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
         <p className="text-xs text-muted-foreground">
-          Enable external tools for the AI to use during the conversation.
+          Added MCP servers. Web Search and Filesystem are toggled directly in the chat input.
         </p>
 
         <Button
@@ -234,7 +224,13 @@ export function McpPanel() {
         </Button>
 
         <div className="space-y-3">
-          {servers.map((server) => (
+          {servers.filter((s) => s.local).length === 0 && (
+            <div className="flex flex-col items-center justify-center py-10 text-muted-foreground gap-2">
+              <PlusCircle className="w-8 h-8 opacity-20" />
+              <p className="text-xs text-center">No servers added yet. Search the registry above to add one.</p>
+            </div>
+          )}
+          {servers.filter((s) => s.local).map((server) => (
             <div
               key={server.id}
               className={cn(
@@ -246,7 +242,9 @@ export function McpPanel() {
             >
               <div className="flex items-start gap-2.5 relative z-10">
                 <div className="p-1.5 bg-background/80 rounded-lg shadow-sm border border-border/50 shrink-0">
-                  {iconMap[server.icon] ?? <Globe className="w-5 h-5 text-blue-500" />}
+                  {server.iconUrl
+                    ? <img src={server.iconUrl} alt="" className="w-5 h-5 rounded-sm object-cover" />
+                    : <Globe className="w-5 h-5 text-blue-500" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-0.5">

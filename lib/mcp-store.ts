@@ -11,6 +11,7 @@ export interface McpServerState {
   npmPackage?: string;
   args?: string[];
   smitheryQualifiedName?: string;
+  iconUrl?: string;
   enabled: boolean;
   loading: boolean;
   local?: boolean;

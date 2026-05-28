@@ -1,3 +1,5 @@
+"use client";
+
 import {
   ComposerAddAttachment,
   ComposerAttachments,
@@ -8,6 +10,7 @@ import { ToolFallback } from "@/components/assistant-ui/tool-fallback";
 import { TooltipIconButton } from "@/components/assistant-ui/tooltip-icon-button";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useMcpStore } from "@/lib/mcp-store";
 import {
   ActionBarMorePrimitive,
   ActionBarPrimitive,
@@ -28,9 +31,11 @@ import {
   ChevronRightIcon,
   CopyIcon,
   DownloadIcon,
+  FolderOpen,
   MoreHorizontalIcon,
   PencilIcon,
   RefreshCwIcon,
+  Search,
   SquareIcon,
 } from "lucide-react";
 import type { FC } from "react";
@@ -165,9 +170,51 @@ const Composer: FC = () => {
 };
 
 const ComposerAction: FC = () => {
+  const { servers, toggleServer } = useMcpStore();
+  const webTools = servers.find((s) => s.id === "web-tools");
+  const filesystem = servers.find((s) => s.id === "filesystem");
+
   return (
     <div className="aui-composer-action-wrapper relative flex items-center justify-between">
-      <ComposerAddAttachment />
+      <div className="flex items-center gap-0.5">
+        <ComposerAddAttachment />
+        {webTools && (
+          <TooltipIconButton
+            tooltip={webTools.enabled ? "Web Search & Fetch (on)" : "Web Search & Fetch (off)"}
+            side="top"
+            variant="ghost"
+            size="icon"
+            className={cn(
+              "size-8 rounded-full transition-colors",
+              webTools.enabled
+                ? "bg-primary/10 text-primary hover:bg-primary/20"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            disabled={webTools.loading}
+            onClick={() => toggleServer("web-tools", !webTools.enabled)}
+          >
+            <Search className="size-4" />
+          </TooltipIconButton>
+        )}
+        {filesystem && (
+          <TooltipIconButton
+            tooltip={filesystem.enabled ? "Filesystem (on)" : "Filesystem (off)"}
+            side="top"
+            variant="ghost"
+            size="icon"
+            className={cn(
+              "size-8 rounded-full transition-colors",
+              filesystem.enabled
+                ? "bg-primary/10 text-primary hover:bg-primary/20"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+            disabled={filesystem.loading}
+            onClick={() => toggleServer("filesystem", !filesystem.enabled)}
+          >
+            <FolderOpen className="size-4" />
+          </TooltipIconButton>
+        )}
+      </div>
       <AuiIf condition={(s) => !s.thread.isRunning}>
         <ComposerPrimitive.Send asChild>
           <TooltipIconButton
