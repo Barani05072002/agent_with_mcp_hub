@@ -1,42 +1,55 @@
 import { createMCPClient } from '@ai-sdk/mcp';
 import { Experimental_StdioMCPTransport } from '@ai-sdk/mcp/mcp-stdio';
-import { mcpServers } from './mcp-servers';
+import { mcpServers, type McpServerConfig } from './mcp-servers';
 
-// Note: In Next.js App Router API routes, top-level variables can be preserved
-// across requests in development, but in a real serverless deployment, this would
-// be reset. Since Stdio Transport only works locally anyway, this is acceptable.
 const activeClients = new Map<string, any>();
 const activeTools = new Map<string, any>();
 
-export async function enableServer(serverId: string) {
-  if (activeClients.has(serverId)) {
-    return true; // Already enabled
-  }
+export type EnableResult = { status: 'ok' } | { status: 'auth_required'; setupUrl: string };
 
-  const serverConfig = mcpServers.find((s) => s.id === serverId);
-  if (!serverConfig) {
-    throw new Error(`Server ${serverId} not found`);
-  }
+export async function enableServer(
+  serverId: string,
+  serverOverride?: McpServerConfig,
+): Promise<EnableResult> {
+  if (activeClients.has(serverId)) return { status: 'ok' };
+
+  const serverConfig = serverOverride ?? mcpServers.find((s) => s.id === serverId);
+  if (!serverConfig) throw new Error(`Server ${serverId} not found`);
 
   try {
-    const isWindows = process.platform === 'win32';
-    const command = isWindows ? 'cmd.exe' : 'npx';
-    const args = isWindows 
-      ? ['/c', 'npx', '-y', serverConfig.npmPackage, ...serverConfig.args]
-      : ['-y', serverConfig.npmPackage, ...serverConfig.args];
+    let mcpClient: any;
 
-    const transport = new Experimental_StdioMCPTransport({
-      command,
-      args,
-    });
+    if (serverConfig.mcpUrl) {
+      mcpClient = await createMCPClient({
+        transport: {
+          type: 'http',
+          url: serverConfig.mcpUrl,
+          ...(serverConfig.headers ? { headers: serverConfig.headers } : {}),
+        } as any,
+      });
+    } else if (serverConfig.npmPackage) {
+      const isWindows = process.platform === 'win32';
+      const command = isWindows ? 'cmd.exe' : 'npx';
+      const serverArgs = Array.isArray(serverConfig.args) ? [...serverConfig.args] : [];
+      const args = isWindows
+        ? ['/c', 'npx', '-y', serverConfig.npmPackage, ...serverArgs]
+        : ['-y', serverConfig.npmPackage, ...serverArgs];
 
-    const mcpClient = await createMCPClient({ transport });
+      const childEnv = Object.fromEntries(
+        Object.entries(process.env).filter(([, v]) => v !== undefined),
+      ) as Record<string, string>;
+
+      const transport = new Experimental_StdioMCPTransport({ command, args, env: childEnv });
+      mcpClient = await createMCPClient({ transport });
+    } else {
+      throw new Error(`Server ${serverId} has no transport configuration.`);
+    }
+
     const tools = await mcpClient.tools();
-
     activeClients.set(serverId, mcpClient);
     activeTools.set(serverId, tools);
-    return true;
-  } catch (error) {
+    return { status: 'ok' };
+  } catch (error: any) {
     console.error(`Failed to enable MCP server ${serverId}:`, error);
     throw error;
   }
