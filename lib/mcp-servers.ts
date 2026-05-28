@@ -8,6 +8,7 @@ export type McpServerConfig = {
   headers?: Record<string, string>;
   npmPackage?: string;
   args?: string[];
+  smitheryQualifiedName?: string;
 };
 
 const appUrl =

@@ -23,7 +23,16 @@ export async function POST(req: Request) {
     };
 
     if (enabled) {
-      await enableServer(serverId, server);
+      const result = await enableServer(serverId, server);
+      if (result.status === 'auth_required') {
+        return NextResponse.json({
+          success: true,
+          serverId,
+          enabled: false,
+          authRequired: true,
+          setupUrl: result.setupUrl,
+        });
+      }
     } else {
       await disableServer(serverId);
     }

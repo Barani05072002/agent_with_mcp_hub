@@ -142,6 +142,7 @@ export function McpPanel() {
         icon: "Globe",
         category: "Registry",
         mcpUrl,
+        smitheryQualifiedName: r.qualifiedName,
       });
 
       setResults((prev) =>

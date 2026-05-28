@@ -1,5 +1,6 @@
 import { createMCPClient } from '@ai-sdk/mcp';
 import { Experimental_StdioMCPTransport } from '@ai-sdk/mcp/mcp-stdio';
+import { createConnection, SmitheryAuthorizationError } from '@smithery/api/mcp';
 import { mcpServers, type McpServerConfig } from './mcp-servers';
 
 const activeClients = new Map<string, any>();
@@ -19,7 +20,29 @@ export async function enableServer(
   try {
     let mcpClient: any;
 
-    if (serverConfig.mcpUrl) {
+    if (serverConfig.smitheryQualifiedName && serverConfig.mcpUrl) {
+      // Smithery-hosted server: route through Smithery Connect for OAuth management
+      try {
+        const connection = await createConnection({
+          connectionId: serverId,
+          mcpUrl: serverConfig.mcpUrl,
+        });
+        mcpClient = await createMCPClient({
+          transport: {
+            type: 'http',
+            url: connection.url,
+            headers: {
+              Authorization: `Bearer ${process.env.SMITHERY_API_KEY}`,
+            },
+          } as any,
+        });
+      } catch (error: any) {
+        if (error instanceof SmitheryAuthorizationError) {
+          return { status: 'auth_required', setupUrl: error.authorizationUrl };
+        }
+        throw error;
+      }
+    } else if (serverConfig.mcpUrl) {
       mcpClient = await createMCPClient({
         transport: {
           type: 'http',

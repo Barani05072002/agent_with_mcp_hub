@@ -10,6 +10,7 @@ export interface McpServerState {
   headers?: Record<string, string>;
   npmPackage?: string;
   args?: string[];
+  smitheryQualifiedName?: string;
   enabled: boolean;
   loading: boolean;
   local?: boolean;
@@ -73,6 +74,19 @@ export const useMcpStore = create<McpStore>((set, get) => ({
       });
 
       if (response.ok) {
+        const data = await response.json();
+
+        if (data.authRequired && data.setupUrl) {
+          // Server needs OAuth — open the Smithery auth URL and leave the toggle off
+          if (typeof window !== 'undefined') {
+            window.open(data.setupUrl, '_blank', 'noopener,noreferrer');
+          }
+          set((state) => ({
+            servers: state.servers.map((s) => (s.id === id ? { ...s, loading: false } : s)),
+          }));
+          return;
+        }
+
         set((state) => ({
           servers: state.servers.map((s) =>
             s.id === id ? { ...s, enabled, loading: false } : s,
