@@ -10,8 +10,7 @@ export const maxDuration = 60;
 
 const openrouter = createOpenAI({
   baseURL: process.env.BASE_URL,
-  apiKey: process.env.API_KEY,
-  compatibility: "compatible",
+  apiKey: process.env.API_KEY
 });
 
 export async function POST(req: Request) {
@@ -25,10 +24,7 @@ export async function POST(req: Request) {
   console.log("[chat] Active tools:", toolNames);
 
   const result = streamText({
-    model: openrouter(process.env.MODEL_QWEN!, {
-      structuredOutputs: false,
-    }),
-
+    model: openrouter(process.env.MODEL_MOONSHOT!),
     system: [
       "You are a helpful assistant.",
       ...(hasTools
