@@ -34,4 +34,20 @@ export const mcpServers: McpServerConfig[] = [
     args: ['C:/Users/AbiVarshini.DESKTOP-JLQ51K5/Documents'],
     category: 'System',
   },
+  {
+    id: 'skills',
+    name: 'Skills',
+    description: 'Expert step-by-step guides (docx, pdf, pptx) the assistant loads on demand for file-format tasks.',
+    icon: 'BookOpen',
+    mcpUrl: `${appUrl}/api/skills`,
+    category: 'Skills',
+  },
+  {
+    id: 'code-exec',
+    name: 'Code Execution',
+    description: 'Runs shell/Python/Node commands on this machine to execute Skill scripts. Grants real shell access — enable with care.',
+    icon: 'Terminal',
+    mcpUrl: `${appUrl}/api/code-exec`,
+    category: 'System',
+  },
 ];

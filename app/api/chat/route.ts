@@ -1,7 +1,7 @@
 import { createOpenAI } from "@ai-sdk/openai";
 import { streamText, convertToModelMessages, stepCountIs } from "ai";
 import type { UIMessage } from "ai";
-import { getActiveTools } from "@/lib/mcp-manager";
+import { getActiveTools, getEnabledServerIds } from "@/lib/mcp-manager";
 
 // Must be Node.js runtime — Edge runtime isolates module state,
 // so getActiveTools() would always return {} from a separate Map instance.
@@ -20,8 +20,12 @@ export async function POST(req: Request) {
   const mcpTools = await getActiveTools();
   const toolNames = Object.keys(mcpTools);
   const hasTools = toolNames.length > 0;
+  const hasSkills = toolNames.includes("list_skills");
+  const hasExec = toolNames.includes("execute_command");
 
+  console.log("[chat] Active servers:", getEnabledServerIds());
   console.log("[chat] Active tools:", toolNames);
+  console.log("[chat] Skills enabled:", hasSkills, "| Code exec enabled:", hasExec);
 
   const result = streamText({
     model: openrouter(process.env.MODEL_MOONSHOT!),
@@ -33,6 +37,25 @@ export async function POST(req: Request) {
             "1. Wait for the tool result before responding.",
             "2. Always follow up with a natural-language answer based on the result.",
             "3. Never stop after a tool call — always produce a final text response.",
+          ]
+        : []),
+      ...(hasSkills
+        ? [
+            "",
+            "You also have access to Skills — expert guides for specific file-format tasks.",
+            "Call list_skills to see what's installed. When a task matches a skill's description",
+            "(e.g. the user mentions a .docx/.pdf/.pptx file, or asks for a report/deck/document),",
+            "call read_skill to load its SKILL.md instructions before doing the task, and follow them.",
+            "read_skill can also load referenced files (e.g. reference.md) or list/read files under scripts/.",
+            ...(hasExec
+              ? [
+                  "Use execute_command to run any Python/Node/CLI commands the skill instructs — it runs",
+                  "in the user's Documents folder, so write output files there (relative paths).",
+                ]
+              : [
+                  "Note: no code-execution tool is enabled, so you can follow a skill's guidance but cannot",
+                  "run its scripts — say so if the task requires actually producing a file.",
+                ]),
           ]
         : []),
     ].join("\n"),

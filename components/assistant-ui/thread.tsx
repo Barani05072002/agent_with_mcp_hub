@@ -16,6 +16,7 @@ import {
 import {
 	ArrowDownIcon,
 	ArrowUpIcon,
+	BookOpen,
 	CheckIcon,
 	ChevronLeftIcon,
 	ChevronRightIcon,
@@ -28,6 +29,7 @@ import {
 	RefreshCwIcon,
 	Search,
 	SquareIcon,
+	Terminal,
 } from "lucide-react";
 import type { FC } from "react";
 import { toast } from "sonner";
@@ -208,6 +210,8 @@ const ComposerAction: FC = () => {
 	const { servers, toggleServer } = useMcpStore();
 	const webTools = servers.find((s) => s.id === "web-tools");
 	const filesystem = servers.find((s) => s.id === "filesystem");
+	const skills = servers.find((s) => s.id === "skills");
+	const codeExec = servers.find((s) => s.id === "code-exec");
 
 	return (
 		<div className="aui-composer-action-wrapper relative flex items-center justify-between">
@@ -253,6 +257,44 @@ const ComposerAction: FC = () => {
 						onClick={() => toggleServer("filesystem", !filesystem.enabled)}
 					>
 						<FolderOpen className="size-4" />
+					</TooltipIconButton>
+				)}
+				{skills && (
+					<TooltipIconButton
+						tooltip={skills.enabled ? "Skills (on)" : "Skills (off)"}
+						side="top"
+						variant="ghost"
+						size="icon"
+						className={cn(
+							"size-8 rounded-full transition-colors",
+							skills.enabled
+								? "bg-primary/10 text-primary hover:bg-primary/20"
+								: "text-muted-foreground hover:text-foreground",
+						)}
+						disabled={skills.loading}
+						onClick={() => toggleServer("skills", !skills.enabled)}
+					>
+						<BookOpen className="size-4" />
+					</TooltipIconButton>
+				)}
+				{codeExec && (
+					<TooltipIconButton
+						tooltip={
+							codeExec.enabled ? "Code Execution (on)" : "Code Execution (off)"
+						}
+						side="top"
+						variant="ghost"
+						size="icon"
+						className={cn(
+							"size-8 rounded-full transition-colors",
+							codeExec.enabled
+								? "bg-primary/10 text-primary hover:bg-primary/20"
+								: "text-muted-foreground hover:text-foreground",
+						)}
+						disabled={codeExec.loading}
+						onClick={() => toggleServer("code-exec", !codeExec.enabled)}
+					>
+						<Terminal className="size-4" />
 					</TooltipIconButton>
 				)}
 			</div>
