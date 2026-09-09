@@ -1,14 +1,45 @@
 import { createMCPClient } from "@ai-sdk/mcp";
 import { Experimental_StdioMCPTransport } from "@ai-sdk/mcp/mcp-stdio";
+import Smithery from "@smithery/api";
 import {
 	createConnection,
 	SmitheryAuthorizationError,
 } from "@smithery/api/mcp";
 import { type McpServerConfig, mcpServers } from "./mcp-servers";
 
-const activeClients = new Map<string, any>();
-const activeTools = new Map<string, any>();
-const pendingEnables = new Map<string, Promise<EnableResult>>();
+// The SDK still defaults connectBaseURL to https://smithery.run, where every
+// Connect REST call (create/get/set connection) 404s with "Server not found".
+// Connect now lives under https://api.smithery.ai/connect — which is also the
+// host createConnection derives the MCP endpoint from, so the two agree.
+const CONNECT_BASE_URL =
+	process.env.SMITHERY_CONNECT_BASE_URL ?? "https://api.smithery.ai/connect";
+
+// Constructed lazily: the Smithery constructor throws when SMITHERY_API_KEY is
+// unset, which at module scope would take down every route that imports this.
+let smitheryClient: Smithery | undefined;
+function getSmitheryClient() {
+	smitheryClient ??= new Smithery({ connectBaseURL: CONNECT_BASE_URL });
+	return smitheryClient;
+}
+
+// Live MCP connections are process state, but a module-level Map isn't: in dev,
+// editing a route makes Turbopack hand that route a fresh copy of this module,
+// so /api/mcp would enable a server into one Map while /api/chat read tools from
+// another — the chat route seeing no tools for a server the UI shows as on.
+// Hanging the maps off globalThis gives every copy the same store.
+const globalState = globalThis as typeof globalThis & {
+	__mcpActiveClients?: Map<string, any>;
+	__mcpActiveTools?: Map<string, any>;
+	__mcpPendingEnables?: Map<string, Promise<EnableResult>>;
+};
+
+globalState.__mcpActiveClients ??= new Map<string, any>();
+globalState.__mcpActiveTools ??= new Map<string, any>();
+globalState.__mcpPendingEnables ??= new Map<string, Promise<EnableResult>>();
+
+const activeClients = globalState.__mcpActiveClients;
+const activeTools = globalState.__mcpActiveTools;
+const pendingEnables = globalState.__mcpPendingEnables;
 
 export type MissingInputField = {
 	name: string;
@@ -113,6 +144,7 @@ async function doEnableServer(
 			// always initializes anyway, so that trick buys nothing here, while the shared
 			// literal id lets a retried connection collide with a still-tearing-down one.
 			const { transport } = await createConnection({
+				client: getSmitheryClient(),
 				connectionId: serverId,
 				mcpUrl: serverConfig.mcpUrl,
 				handshake: true,

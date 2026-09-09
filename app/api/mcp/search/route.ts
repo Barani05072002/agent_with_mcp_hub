@@ -1,27 +1,43 @@
+import Smithery, { APIError } from "@smithery/api";
 import { NextResponse } from "next/server";
 
 export async function GET(req: Request) {
-	const registryUrl = process.env.SMITHERY_REGISTRY_URL;
 	const apiKey = process.env.SMITHERY_API_KEY;
 
-	if (!registryUrl || !apiKey) {
+	if (!apiKey) {
 		return NextResponse.json(
 			{ error: "Smithery registry is not configured" },
 			{ status: 500 },
 		);
 	}
 
+	const client = new Smithery({ apiKey });
+
 	const { searchParams } = new URL(req.url);
 	const qualifiedName = searchParams.get("qualifiedName");
 
-	const url = qualifiedName
-		? `${registryUrl}/${encodeURIComponent(qualifiedName)}`
-		: `${registryUrl}?q=${encodeURIComponent(searchParams.get("q")?.trim() || "mcp")}&pageSize=50`;
+	try {
+		if (qualifiedName) {
+			const server = await client.servers.get(qualifiedName);
+			return NextResponse.json(server);
+		}
 
-	const res = await fetch(url, {
-		headers: { Authorization: `Bearer ${apiKey}` },
-	});
+		const page = await client.servers.list({
+			q: searchParams.get("q")?.trim() || "mcp",
+			pageSize: 50,
+		});
 
-	const data = await res.json();
-	return NextResponse.json(data, { status: res.status });
+		return NextResponse.json({
+			servers: page.servers,
+			pagination: page.pagination,
+		});
+	} catch (err) {
+		if (err instanceof APIError) {
+			return NextResponse.json(
+				{ error: err.message },
+				{ status: err.status ?? 502 },
+			);
+		}
+		throw err;
+	}
 }
